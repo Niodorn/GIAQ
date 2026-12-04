@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# Environments & IDE
+.venv/
+venv/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs & results
+*.log
+results/
+results_ablation/
+figures/
+_smoke_test/
+_test_run/
+
+# Graph build intermediates (regenerable via build_graph.py)
+src/graph_build/graph_outputs/
+
+# Offline graph indices (large binary artifacts)
+src/Build_GIAQ_Graph/embedding_data_*/
+
+# LightRAG working dirs & logs
+third_party/LightRAG-main/dickens_*/
+third_party/LightRAG-main/lightrag.log
+third_party/LightRAG-main/lightrag_hku.egg-info/
+
+# Model weights
+models/
+
+# API keys
+src/keys.py

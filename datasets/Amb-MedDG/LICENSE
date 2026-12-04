@@ -1,0 +1,18 @@
+This dataset is derived from MedDG and redistributed under the terms of
+the GNU General Public License, Version 3 (GPL-3.0), as published by the
+Free Software Foundation.
+
+Original source:
+  MedDG: An Entity-Centric Medical Consultation Dataset for Entity-Aware
+  Medical Dialogue Generation (ICONIP 2022)
+  https://github.com/lwgkzl/MedDG
+
+This version has been adapted for ambiguous medical consultation
+evaluation (ambiguous query setting, A-D option formatting, and
+train/val/test splits by id). The adaptation does not alter the license;
+the full GPL-3.0 text applies to this dataset and derivatives.
+
+For the complete license text, see:
+  https://www.gnu.org/licenses/gpl-3.0.txt
+
+or the full text shipped with the MedDG original repository.
