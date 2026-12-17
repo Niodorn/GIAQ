@@ -206,7 +206,7 @@ python src/run.py \
 | LightRAG | `third_party/LightRAG-main/` | MIT | [HKUDS/LightRAG](https://github.com/HKUDS/LightRAG)（EMNLP 2025） |
 | MedDxAgent | `third_party/meddxagent-main/` | NEC Laboratories Europe 非商业研究许可（随包内 `LICENSE`） | [NEC-Labs-Europe/meddxagent](https://huggingface.co/NEC-Labs-Europe/meddxagent) |
 
-致谢：本工作使用了 NEC Laboratories Europe GmbH 开发的 MEDDxAgent，并对源码进行了修改以适配评测任务。
+致谢：本工作使用了 NEC Laboratories Europe GmbH 开发的 MEDDxAgent，感谢对源码的开放。
 
 ### 数据集
 
