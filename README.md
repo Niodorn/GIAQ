@@ -88,7 +88,7 @@ API key：复制 `src/keys.example.py` 为 `src/keys.py` 并填入 DeepSeek key�
 ## 图谱构建
 
 ```bash
-# 抽取 → 归一化 → 建图 → 离线索引 → 业务标签
+# 抽取 → 归一化 → 建图 → 离线索引
 python build_graph.py --dataset MedDG --stage all --input datasets/MedDG_train.txt
 ```
 
@@ -206,7 +206,7 @@ python src/run.py \
 | LightRAG | `third_party/LightRAG-main/` | MIT | [HKUDS/LightRAG](https://github.com/HKUDS/LightRAG)（EMNLP 2025） |
 | MedDxAgent | `third_party/meddxagent-main/` | NEC Laboratories Europe 非商业研究许可（随包内 `LICENSE`） | [NEC-Labs-Europe/meddxagent](https://huggingface.co/NEC-Labs-Europe/meddxagent) |
 
-注意：MedDxAgent 的许可仅限学术/非营利组织的非商业研究用途，使用时不得用于商业目的，且相关出版物须包含对 NEC Laboratories Europe GmbH 的致谢，具体以包内 `LICENSE` 全文为准。
+致谢：本工作使用了 NEC Laboratories Europe GmbH 开发的 MEDDxAgent，并对源码进行了修改以适配评测任务。
 
 ### 数据集
 
