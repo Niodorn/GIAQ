@@ -122,7 +122,7 @@ python run_all_sample.py --force                      # 已有结果强制重跑
 python run_multiscale.py
 ```
 
-### AS / AS2 消融实验
+### 消融实验
 
 ```bash
 python run_ablation.py                                  
