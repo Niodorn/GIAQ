@@ -88,7 +88,7 @@ API key：复制 `src/keys.example.py` 为 `src/keys.py` 并填入 DeepSeek key�
 ## 图谱构建
 
 ```bash
-# 抽取 → 归一化 → 建图 → 离线索引 → 业务标签
+# 抽取 → 归一化 → 建图 → 离线索引
 python build_graph.py --dataset MedDG --stage all --input datasets/MedDG_train.txt
 ```
 
