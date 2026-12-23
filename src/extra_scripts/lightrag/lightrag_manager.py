@@ -114,7 +114,6 @@ class KAGServiceManager:
         self._preload_model()
 
     def _preload_model(self):
-        """POST 探活 + 预加载专家模型；API 内部异常也返回 200，因此必须校验 content 非空。"""
         url = "http://127.0.0.1:9001/lightrag/chat/completions"
         body = {"messages": [{"role": "user", "content": "hi"}], "model": self.expert_model}
         for attempt in range(1, 4):

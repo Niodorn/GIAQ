@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-CandidateExpert（GIAQ）网格搜索脚本
-在 dev 10% 数据上搜索最佳参数组合。
+CandidateExpert（GIAQ）网格搜索脚本。
 
 用法（在项目根目录 GIAQ-main 下执行）：
     python scripts/grid_search_prgc.py \
@@ -127,8 +126,6 @@ def evaluate_params(sample, args):
 def run_evaluation(params, combo_idx, total_combos):
     """用给定参数在全部数据上跑一遍，返回 accuracy"""
     _ef.SCALE_THRESHOLD = float(params["SCALE_THRESHOLD"])
-    # 关键：决策实际用的是 args.abstain_threshold（默认 4.0），
-    # 必须同步设置它，否则只改模块级 SCALE_THRESHOLD 不会生效。
     _base_args.abstain_threshold = float(params["SCALE_THRESHOLD"])
     _ef.INFO_SIM_THRESHOLD = float(params["INFO_SIM_THRESHOLD"])
     _base_args.candidate_pool_size = int(params["candidate_pool_size"])

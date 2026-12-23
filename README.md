@@ -85,10 +85,12 @@ API key：复制 `src/keys.example.py` 为 `src/keys.py` 并填入 DeepSeek key�
 | Amb-DialMed | 8,401 | 1,045 | 1,071 |
 | Amb-MedDG | 17,864 | 1,127 | 1,140 |
 
+训练集标签来源：DialMed 使用其原始数据自带的人工标注；MedDG 的标签由大模型从对话中提取生成。两个数据集的训练集均仅用于支撑图谱构建，不参与评测。
+
 ## 图谱构建
 
 ```bash
-# 抽取 → 归一化 → 建图 → 离线索引
+# 抽取 → 归一化 → 建图 → 离线索引 → 业务标签
 python build_graph.py --dataset MedDG --stage all --input datasets/MedDG_train.txt
 ```
 
@@ -122,7 +124,7 @@ python run_all_sample.py --force                      # 已有结果强制重跑
 python run_multiscale.py
 ```
 
-### 消融实验
+### AS / AS2 消融实验
 
 ```bash
 python run_ablation.py                                  
@@ -206,17 +208,15 @@ python src/run.py \
 | LightRAG | `third_party/LightRAG-main/` | MIT | [HKUDS/LightRAG](https://github.com/HKUDS/LightRAG)（EMNLP 2025） |
 | MedDxAgent | `third_party/meddxagent-main/` | NEC Laboratories Europe 非商业研究许可（随包内 `LICENSE`） | [NEC-Labs-Europe/meddxagent](https://huggingface.co/NEC-Labs-Europe/meddxagent) |
 
-致谢：本工作使用了 NEC Laboratories Europe GmbH 开发的 MEDDxAgent，感谢对源码的开放。
+注意：MedDxAgent 的许可仅限学术/非营利组织的非商业研究用途，使用时不得用于商业目的，且相关出版物须包含对 NEC Laboratories Europe GmbH 的致谢，具体以包内 `LICENSE` 全文为准。
 
 ### 数据集
 
 两个评测数据集均改编自其原始版本（模糊化问诊设定、A–D 选项化、按 id 切分 train/val/test），原始数据协议不同，完整协议文本随数据集一同发布，请分别遵守：
 
-> MedDG 原始数据集（Liu et al., NLPCC 2022）经 [CBLUE 基准](https://tianchi.aliyun.com/dataset/95414)（Zhang et al., ACL 2022）在天池平台的发布版本获取，本仓库的 Amb-MedDG 在该版本基础上构建。使用本数据集时请同时引用 MedDG 与 CBLUE 两篇文献。
-
 | 数据集 | 本仓库位置 | 许可证文件 | 原始来源 |
 | --- | --- | --- | --- |
-| Amb-MedDG | `datasets/Amb-MedDG/`、`datasets/MedDG_train.txt` | [datasets/Amb-MedDG/LICENSE](datasets/Amb-MedDG/LICENSE)（GPL-3.0，随 [MedDG](https://github.com/lwgkzl/MedDG) 原仓库，ICONIP 2022） | [MedDG](https://github.com/lwgkzl/MedDG)；实际获取自 [CBLUE 基准发布版本](https://tianchi.aliyun.com/dataset/95414)（train 17,864 / dev 2,747 / test 1,551），使用请同时引用 CBLUE（Zhang et al., ACL 2022） |
+| Amb-MedDG | `datasets/Amb-MedDG/`、`datasets/MedDG_train.txt` | [datasets/Amb-MedDG/LICENSE](datasets/Amb-MedDG/LICENSE)（GPL-3.0，随 [MedDG](https://github.com/lwgkzl/MedDG) 原仓库，ICONIP 2022） | [MedDG](https://github.com/lwgkzl/MedDG) |
 | Amb-DialMed | `datasets/Amb-DialMed/`、`datasets/DialMed_train.txt` | [datasets/Amb-DialMed/LICENSE](datasets/Amb-DialMed/LICENSE)（MIT，随 [DialMed](https://github.com/f-window/DialMed) 原仓库，COLING 2022） | [DialMed](https://github.com/f-window/DialMed) |
 
 若需将数据集用于原始协议所不允许的场景，请前往上述原始仓库获取授权。

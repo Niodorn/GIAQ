@@ -7,7 +7,6 @@ MedDXAgent 提示词路由层（en / zh 双语切换）。
   - meddx_prompts_zh.py : baseline 中文提示词（逐字保留）
 
 切换方式：环境变量 MEDDX_PROMPT_LANG（"en" 默认 / "zh"），进程内首次读取后缓存。
-所有公开名字（常量 + 函数）与切换前完全一致，调用方无需改动。
 """
 
 import os
@@ -19,7 +18,7 @@ _PROMPT_LANG = None
 
 
 def get_prompt_lang() -> str:
-    """读取（并缓存）当前提示词语言：MEDDX_PROMPT_LANG，en 默认 / zh。"""
+    """读取（并缓存）当前提示词语言：MEDDX_PROMPT_LANG，默认en / zh。"""
     global _PROMPT_LANG
     if _PROMPT_LANG is None:
         lang = os.environ.get("MEDDX_PROMPT_LANG", "en").strip().lower()

@@ -1,13 +1,6 @@
 # -*- coding: utf-8 -*-
 """
 MedDXAgent Prompt 模板（英文版）。
-
-提示词原文精确取自正式服务器版 meddx_prompts.py：
-  - ddxdrivers/utils.py 的 FixedChoice DDxDriver（AGENT:/PROMPT: 协议）
-  - history_taking_agents/utils.py
-  - diagnosis_agents/utils.py（PRG-PRG 单选适配）
-
-双语路由：本文件为 en 半边，zh 半边见 meddx_prompts_zh.py，
 路由层 meddx_prompts.py 按环境变量 MEDDX_PROMPT_LANG 切换（en 默认 / zh）。
 """
 
@@ -23,7 +16,6 @@ def strip_all_lines(s: str) -> str:
 
 # ============================================================
 # 1. Dialogue history -> patient profile (dialogue_to_patient_profile)
-#    Source: ddxdrivers/utils.py  get_dialogue_to_patient_profile_system/user_prompt
 # ============================================================
 
 MEDDX_PROFILE_SYSTEM = strip_all_lines("""\
@@ -69,7 +61,6 @@ Patient Profile:
 
 # ============================================================
 # 2. FixedChoice DDxDriver Prompt（AGENT:/PROMPT: 协议）
-#    来源：正式服务器版 meddx_prompts.py（ddxdrivers/utils.py get_fixed_choice_system/user_prompt 改写）
 # ============================================================
 
 MEDDX_DRIVER_SYSTEM = strip_all_lines("""\
@@ -115,6 +106,7 @@ Available Information:
 # 3. Agent description (get_agent_description)
 
 # Agents available after removing RAG (original order: rag, history_taking, diagnosis)
+# ============================================================
 MEDDX_AGENT_NAMES = ["history_taking", "diagnosis"]
 
 
@@ -268,7 +260,7 @@ def get_agent_description(agent_type, agent_prompt_length=AGENT_PROMPT_LENGTH_DE
 
 
 # ============================================================
-# 3. FixedChoice prompts — for final-turn forced diagnosis / forced history taking
+# 4. FixedChoice prompts — for final-turn forced diagnosis / forced history taking
 #    Source: ddxdrivers/utils.py  get_fixed_choice_system/user_prompt (RAG removed)
 # ============================================================
 
@@ -399,8 +391,7 @@ Doctor: """)
 
 
 # ============================================================
-# 6. Diagnosis Agent prompts (PRG-PRG single-choice adaptation)
-#    Source: 正式服务器版 diagnosis_agents/utils.py get_ddx_system_prompt 改写
+# 6. Diagnosis Agent prompts (multi-choice adaptation)
 # ============================================================
 
 MEDDX_DIAGNOSIS_SYSTEM = strip_all_lines("""\

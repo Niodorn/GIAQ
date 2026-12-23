@@ -15,11 +15,11 @@ from helper import get_response
 from expert_functions import scale_abstention_decision
 
 SCALE_THRESHOLD = 4.0
-KG_TRIGGER_THRESHOLD = 2  # 至少匹配到N个精确描述实体后才启用KG辅助推理
+KG_TRIGGER_THRESHOLD = 2  # 仅在>=N个实体被精确匹配后，才启用KG辅助推理
 
-# ===== 网格搜索可调参数（模块级默认值，运行时可被覆盖） =====
-ENTITY_MATCH_SIM_THRESHOLD = 0.8   # prg_match_entities_v2 实体匹配相似度阈值
-INFO_SIM_THRESHOLD = 0.7        # has_effective_info 语句重复检测相似度阈值
+# ===== 网格搜索可调参数 =====
+ENTITY_MATCH_SIM_THRESHOLD = 0.8   # 实体匹配相似度阈值
+INFO_SIM_THRESHOLD = 0.7        # 语句重复检测相似度阈值
 # ===== 以上参数可被网格搜索脚本覆盖 =====
 
 cumulative_entities = []
@@ -27,7 +27,7 @@ cumulative_entities = []
 # ============================================================================
 # 数据集 → 推理资源映射（Neo4j 地址 + 离线索引目录），支持运行时切换
 # ============================================================================
-# 匹配器初始化路径（懒加载，首次 get_matcher() 时触发）
+# 匹配器初始化路径
 _PROJ_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _PROJ_ROOT not in sys.path:
     sys.path.insert(0, _PROJ_ROOT)
@@ -64,9 +64,7 @@ def detect_dataset(dev_filename):
 
 def configure_dataset(dataset=None, dev_filename=None):
     """按数据集切换推理图谱资源（Neo4j 地址 + 离线索引目录）。
-
     可传数据集名（"DialMed"/"MedDG"），或直接传 dev_filename 由 detect_dataset 提取。
-    若已连接的图谱/已加载的索引与目标数据集不符，则重置懒加载单例，下次访问时重建。
     """
     global _current_dataset, NEO4J_URI, _NEW_IDX, _graph, _matcher
 
@@ -94,7 +92,7 @@ def configure_dataset(dataset=None, dev_filename=None):
 
 
 # BGE 嵌入模型（与数据集无关，两套图谱共用同一 embedding 模型，仅索引目录不同）
-# 模型路径由 --embedding_model 参数写入环境变量 BGE_MODEL_PATH（见 args.py），无 export 需求
+# 模型路径由 --embedding_model 参数写入环境变量 BGE_MODEL_PATH（见 args.py）
 from configs.paths import BGE_MODEL_PATH
 model_path = os.environ.get("BGE_MODEL_PATH") or BGE_MODEL_PATH
 embeddings = HuggingFaceEmbeddings(model_name=model_path)
@@ -243,9 +241,6 @@ class SemanticNodeMatcher:
 # ============================================================
 # （图谱资源映射与 configure_dataset 见文件顶部）
 # ============================================================
-
-
-
 def parse_response(response_text):
     """
     解析响应文本，提取 entity 和 label 并组成字典，最后返回字典列表。
@@ -282,81 +277,9 @@ def parse_response(response_text):
     # ✅ 遍历完成后统一 return
     return entities_list
 
-
-def get_top_target_nodes(merged_list):
-    """
-    找出 merged_list 中 relationship-score 最大的所有项（可能有并列），
-    并提取它们的 target_node name（即疾病名称）。
-
-    :param merged_list: 合并后的三元组列表，格式为：
-                        [(sources_set, score, disease_name, disease_label), ...]
-    :return: 包含所有 top 项对应 target_node name 的列表
-    """
-    if not merged_list:
-        return []
-
-    # 找到最大 score
-    max_score = max(item[1] for item in merged_list)
-
-    # 筛选出所有等于 max_score 的项，并提取 disease_name
-    top_diseases = [item[2] for item in merged_list if item[1] == max_score]
-
-    return top_diseases
-
-
-def get_top_target_nodes_max5(merged_list, top_n=5):
-    """
-    找出 merged_list 中 relationship-score 前 top_n 的所有项（包含并列），
-    并返回只包含 disease_name 的列表。
-
-    :param merged_list: 合并后的三元组列表，格式为：
-                        [(sources_set, score, disease_name, disease_label), ...]
-    :param top_n: 取前几名（默认 5）
-    :return: 包含所有符合条件的 disease_name 的列表
-    """
-    if not merged_list:
-        return []
-
-    # 按 score 降序排序
-    sorted_list = sorted(merged_list, key=lambda x: x[1], reverse=True)
-
-    # 获取第 top_n 名的分数（可能有并列）
-    if len(sorted_list) <= top_n:
-        cutoff_score = sorted_list[-1][1]  # 不足 top_n，就取最小的那个分界线
-    else:
-        cutoff_score = sorted_list[top_n - 1][1]
-
-    # 筛选出所有 score >= cutoff_score 的项（即前 top_n 或更多并列项）
-    # 提取其中的 disease_name
-    top_disease_names = [item[2] for item in sorted_list if item[1] >= cutoff_score]
-
-    return top_disease_names
-
-
-
-
-# 新图谱 GIAQ 核心函数
 # ============================================================================
-
-def resolve_to_norm(matched_name):
-    """
-    Variant(原始描述) → Norm(精确描述) 映射。
-    若 matched_name 是原始描述节点，沿 MAPS_TO 找到对应精确描述节点。
-
-    Returns:
-        norm_name (str) 或 None
-    """
-    cypher = """
-    MATCH (v:原始描述 {name: $name})-[r:MAPS_TO]-(n:精确描述)
-    RETURN n.name AS name
-    """
-    try:
-        result = get_graph().run(cypher, {"name": matched_name}).data()
-        return result[0]['name'] if result else None
-    except Exception as e:
-        print(f"  [resolve_to_norm] {matched_name}: {e}")
-        return None
-
+# GIAQ 核心函数
+# ============================================================================
 
 def get_top_treatments(candidate_diseases, matched_norms, top_k=5):
     """
@@ -528,7 +451,7 @@ def format_kg_decide(matched_list, treatment_str, top_diseases=None):
 
 
 def build_kg_question_hints(top_diseases, matched_list, top_n=5):
-    """从 Top 候选疾病反查可用于"提问具体化"的图参考信息（不再只返回症状）。
+    """从 Top 候选疾病反查可用于"提问具体化"的图参考信息。
 
     返回 dict（不包含治疗方向，治疗方向只在最终决策阶段注入）：
     - full_text: 总览文本（候选疾病 + 各类别特征）
@@ -790,7 +713,7 @@ def _norm_direction_category(direction_str):
 
 
 def select_best_question(candidates, conv_log, **kwargs):
-    """从候选问题池中选出当前最优问题（不依赖KG）。
+    """从候选问题池中选出当前最优问题。
 
     Args:
         candidates: 候选问题列表 [{"direction": ..., "question": ...}]
@@ -872,7 +795,7 @@ def has_effective_info(patient_answer, new_entity_count, new_matched_count,
                 if sim >= similarity_threshold:
                     return False
         except Exception:
-            pass  # embedding 失败时不做重复检测，往下走
+            pass  
 
     # 3. 无新实体但与历史回答均不重复 => 视为有效
     return True
@@ -881,7 +804,7 @@ def has_effective_info(patient_answer, new_entity_count, new_matched_count,
 def _parse_candidate_json(response_text):
     """解析LLM返回的候选问题JSON，兼容多种格式。"""
     import re
-    # 尝试1: 标准 JSON {"candidates": [...]}
+    # 1: 标准 JSON {"candidates": [...]}
     try:
         data = json.loads(response_text)
         if isinstance(data, list):
@@ -908,20 +831,19 @@ def _parse_candidate_json(response_text):
     except (json.JSONDecodeError, ValueError, AttributeError):
         pass
 
-    # 尝试2: 正则提取 "direction": "xxx", "question": "yyy"
+    # 2: 正则提取 "direction": "xxx", "question": "yyy"
     pattern = r'"direction"\s*:\s*"([^"]+)"\s*,\s*"question"\s*:\s*"([^"]+)"'
     matches = re.findall(pattern, response_text, re.DOTALL)
     if matches:
         return [{"direction": d.strip(), "question": q.strip()} for d, q in matches]
 
-    # 尝试3: 宽松正则，提取任意 "xxx" 键值对后面紧跟 "yyy"
+    # 3: 宽松正则，提取任意 "xxx" 键值对后面紧跟 "yyy"
     # 匹配 [数字]. 或 - 开头后面跟的问题文本
     pattern2 = r'"question"\s*:\s*"([^"]+)"'
     questions = re.findall(pattern2, response_text, re.DOTALL)
     if questions:
         return [{"direction": "其他", "question": q.strip()} for q in questions]
-
-    # 兜底: 返回空列表
+    
     return []
 
 
@@ -954,13 +876,6 @@ def _parse_candidate_json_nodir(response_text):
 
 def _parse_select_json(response_text):
     """解析选择结果JSON。
-
-    兜底说明：
-    1) 模型有时在 reason 字段内直接使用中文引号（“”），导致 json.loads 报错，
-       这里先把字符串内部的“”替换为转义引号后重试。
-    2) 模型可能返回 null / list 等结构，此时 data.get() 或 int() 会抛
-       TypeError / AttributeError（原实现只捕获 JSONDecodeError、ValueError，
-       会导致进程直接退出，即 NF4 量化下的中断）。这里统一兜底为序号 1。
     """
     try:
         data = json.loads(response_text)
@@ -993,22 +908,17 @@ def _parse_select_json(response_text):
     except Exception:
         pass
 
-    # 默认选第一个
     return {"selected_index": 1, "reason": "fallback"}
 
 
 # ============================================================================
-# CandidateExpert 核心管线
+# 候选池相关状态
 # ============================================================================
-
-# 候选池相关状态（per-expert-instance，不全局）
-# 注意：expert.py 的薄壳负责维护 self.candidate_pool / self.asked_directions
 
 
 def _make_final_choice(expert, patient_info, conv_log, matched_norms, negated_norms,
                        top_diseases, matched_list, kg_enabled, num_tokens, **kwargs):
     """信心足够或池空时，做出最终选项选择。"""
-    # 从 kwargs 中移除可能与 expert_response_choice 签名冲突的参数
     kwargs.pop("options_dict", None)
     kwargs.pop("patient_state", None)
     options_text = (f'A: {expert.options["A"]}, B: {expert.options["B"]}, '
@@ -1049,13 +959,12 @@ def _make_final_choice(expert, patient_info, conv_log, matched_norms, negated_no
 def candidate_abstention_decision(expert, patient_state=None,
                                   candidate_pool_state=None, asked_directions_state=None,
                                   abstain_threshold=None, **kwargs):
-    """CandidateExpert 核心管线。
-
+    """
     Args:
-        expert: CandidateExpert 实例（提供 self.options, self.inquiry 等）
+        expert: CandidateExpert 实例
         patient_state: 患者状态字典
-        candidate_pool_state: [in/out] 候选池引用 {"pool": [...]} ，会被原地修改
-        asked_directions_state: [in/out] 已提问方向引用 {"directions": set()} ，会被原地修改
+        candidate_pool_state: [in/out] 候选池引用 {"pool": [...]} 
+        asked_directions_state: [in/out] 已提问方向引用 {"directions": set()} 
 
     Returns:
         response_dict: {"type": "choice"/"question", ...}
@@ -1272,10 +1181,7 @@ def candidate_abstention_decision(expert, patient_state=None,
 
 def ascandidate_abstention_decision(patient_state, rationale_generation, inquiry,
                                     options_dict, abstain_threshold, **kwargs):
-    """消融管线：Scale 的提问/信心 + Candidate 决策。
-
-    决策阶段：KG 启用时使用 curr_template_PRG 注入辅助推理；KG 未启用时
-    与 Scale 完全一致（curr_template），不出现空的辅助推理槽位。
+    """消融GraphDec：Scale 模式 + 图决策。
     """
     if not abstain_threshold:
         abstain_threshold = SCALE_THRESHOLD
@@ -1287,7 +1193,7 @@ def ascandidate_abstention_decision(patient_state, rationale_generation, inquiry
         if logger:
             logger.info(msg)
 
-    # ---------- Step 1: 实体提取 + KG 匹配（与 CandidateExpert 完全一致） ----------
+    # ---------- Step 1: 实体提取 + KG 匹配 ----------
     global cumulative_entities
     if not patient_state.get("interaction_history", []):
         cumulative_entities = []
@@ -1325,7 +1231,7 @@ def ascandidate_abstention_decision(patient_state, rationale_generation, inquiry
 
     _msg_log(f"[ASCandidateExpert] KG enabled: {kg_enabled} | Matched norms: {len(matched_norms)} | Top diseases: {top_diseases}")
 
-    # ---------- Step 2: Scale 信心评估（与 ScaleExpert 完全一致） ----------
+    # ---------- Step 2: 信心评估 ----------
     scale_result = scale_abstention_decision(
         patient_state=patient_state,
         rationale_generation=rationale_generation,
@@ -1338,12 +1244,9 @@ def ascandidate_abstention_decision(patient_state, rationale_generation, inquiry
     _msg_log(f"[ASCandidateExpert] Scale: abstain={scale_result['abstain']}, confidence={scale_result['confidence']}")
 
     if scale_result["abstain"]:
-        # 保持原样 — 返回 abstain=True，由 Expert.ask_question 处理提问
         return scale_result
 
-    # ---------- Step 3: 不 abstain → 最终决策 ----------
-    # 与 CandidateExpert._make_final_choice 保持一致：仅在 KG 启用时走
-    # curr_template_PRG 注入辅助推理；KG 未启用时与 Scale 完全一致（curr_template）。
+    # ---------- Step 3: 不弃权 → 最终决策 ----------
     if not kg_enabled:
         _msg_log(f"[ASCandidateExpert] KG disabled, using Scale choice: {scale_result['letter_choice']}")
         return scale_result
@@ -1384,12 +1287,7 @@ def ascandidate_abstention_decision(patient_state, rationale_generation, inquiry
 def as2candidate_abstention_decision(expert, patient_state=None,
                                      candidate_pool_state=None,
                                      abstain_threshold=None, **kwargs):
-    """消融管线 AS2：只有候选池管理 + 信心阈值，完全开放式提问。
-
-    - 提问阶段完全开放式：无问诊方向参考、无 kg_hints（不做图引导）
-    - 不做实体提取、不做 KG 检索
-    - 最终决策（信心足够 / 池空）与中间选择均复用 Scale 决策逻辑
-      （curr_template 无 KG + expert_response_choice），不做图决策
+    """消融 pool：Scale模式 + 候选池管理。无图引导、无图决策。
     """
     if abstain_threshold is None:
         abstain_threshold = SCALE_THRESHOLD
@@ -1417,7 +1315,7 @@ def as2candidate_abstention_decision(expert, patient_state=None,
     _msg_log(f"[AS2CandidateExpert] === Turn {len(patient_state.get('interaction_history', [])) + 1} ===")
     _msg_log(f"[AS2CandidateExpert] Candidate pool size before: {len(candidate_pool)}")
 
-    # === Step 1: 判断患者回答是否有效（仅两部分） ===
+    # === Step 1: 判断患者回答是否有效 ===
     last_answer = ""
     prev_answers = []
     if patient_state.get("interaction_history"):
@@ -1437,7 +1335,7 @@ def as2candidate_abstention_decision(expert, patient_state=None,
 
     _msg_log(f"[AS2CandidateExpert] Info effective: {info_effective} | Last answer: {last_answer}")
 
-    # === Step 2: 候选池管理（完全开放式，无方向、无图） ===
+    # === Step 2: 候选池管理（无图） ===
     need_regenerate = is_first_turn or info_effective
     question_tokens = {"input_tokens": 0, "output_tokens": 0}
 
@@ -1480,7 +1378,7 @@ def as2candidate_abstention_decision(expert, patient_state=None,
 
     _msg_log(f"[AS2CandidateExpert] Confidence: {conf_score} | Abstain: {abstain_decision}")
 
-    # 决策：直接复用 Scale 决策逻辑（curr_template 无 KG + expert_response_choice）
+    # 决策：复用 Scale 决策逻辑
     def _final_choice_no_kg(num_tokens):
         prompt_answer = prompts.expert_system["curr_template"].format(
             patient_info,

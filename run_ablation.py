@@ -1,15 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-AS / AS2 消融实验流水线。
-
-只跑 ASCandidateExpert 与 AS2CandidateExpert 两个消融 Expert。
-患者模型固定 Qwen2.5-7B，医生模型默认 Llama-3.1-8B 与 Qwen2.5-7B。
-默认在 facts_numbered 全量测试集上跑；加 --dis 则跑 dis 离散选项数据集。
-
-用法（在项目根目录执行）:
-    python run_ablation.py                 # facts_numbered 全量测试集
-    python run_ablation.py --only MedDG --doctor Llama3.1-8B
-    python run_ablation.py --force
+消融实验流水线。
+用法:
+    python run_ablation.py                 
+    python run_ablation.py --only MedDG --doctor Llama3.1-8B  #指定数据集/模型
+    python run_ablation.py --force    #强制重跑
 """
 import argparse
 import os
@@ -20,10 +15,10 @@ import time
 ROOT = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.path.join(ROOT, "models")
 
-# ============ 模型路径（统一在 models/ 下，可用环境变量覆盖） ============
+# ============ 模型路径（统一在 models/ 下） ============
 QWEN = os.environ.get("QWEN_MODEL", os.path.join(MODELS, "Qwen2.5-7B-Instruct"))
 LLAMA = os.environ.get("LLAMA_MODEL", os.path.join(MODELS, "Llama3.1-8B-Instruct"))
-PATIENT_MODEL = QWEN          # 患者模型固定 Qwen2.5
+PATIENT_MODEL = QWEN          
 BGE = os.environ.get("BGE_MODEL", os.path.join(MODELS, "bge-large-zh-v1.5"))
 SEED = 42
 
@@ -32,7 +27,7 @@ DOCTOR_MODELS = {
     "Qwen2.5-7B": QWEN,
 }
 
-# ============ 数据集（全量测试集） ============
+# ============ 数据集 ============
 DATASETS_FACTS = {
     "MedDG": ("./datasets/Amb-MedDG", "Amb-MedDG_test_facts_numbered.jsonl"),
     "DialMed": ("./datasets/Amb-DialMed", "Amb-DialMed_test_facts_numbered.jsonl"),
@@ -47,7 +42,7 @@ EXPERTS = [
     "ASCandidateExpert",
     "AS2CandidateExpert",
 ]
-
+# ASCandidateExpert对应GraphDec，AS2CandidateExpert对应Pool。
 
 def build_job(datasets, dataset, expert, doctor_tag):
     data_dir, dev_file = datasets[dataset]
@@ -83,7 +78,6 @@ def count_lines(path):
 
 
 def is_completed(data_dir, dev_file, results_path):
-    """结果行数达到数据集样本数才算跑完；否则由 src/run.py 断点续跑。"""
     total = count_lines(os.path.join(data_dir, dev_file))
     done = count_lines(results_path)
     return total > 0 and done >= total
@@ -92,11 +86,11 @@ def is_completed(data_dir, dev_file, results_path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", choices=list(DATASETS_FACTS), default=None,
-                    help="只跑指定数据集（默认全部）")
+                    help="只跑指定数据集")
     ap.add_argument("--doctor", nargs="+", choices=list(DOCTOR_MODELS), default=None,
-                    help="医生模型（可多个，默认两个都跑）")
+                    help="指定医生模型")
     ap.add_argument("--dis", action="store_true",
-                    help="跑 dis 离散选项数据集（默认跑 facts_numbered 全量测试集）")
+                    help="指定离散数据集")
     ap.add_argument("--force", action="store_true",
                     help="已有结果也强制重跑")
     args = ap.parse_args()

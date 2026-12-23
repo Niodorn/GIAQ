@@ -43,11 +43,11 @@ NEO4J_INFER_BY_DATASET = {
 
 
 # ============================================================================
-# 模型路径（统一放在项目根目录 models/ 下，随项目整体迁移）
+# 模型路径
 # ============================================================================
 MODEL_DIR = os.path.join(PROJECT_ROOT, "models")
 
-# 中文 embedding 模型（语义节点匹配 / 图谱向量索引）
+# 中文 embedding 模型
 BGE_MODEL_PATH = os.environ.get(
     "BGE_MODEL_PATH", os.path.join(MODEL_DIR, "bge-large-zh-v1.5")
 )
@@ -62,12 +62,9 @@ DEFAULT_LLM_MODEL_QWEN = os.environ.get(
 
 
 # ============================================================================
-# Build_GIAQ_Graph（GIAQ 图谱构建/推理 v2 管线）
+# GIAQ 推理资源（Build_GIAQ_Graph）
 # ============================================================================
-# 推理 Neo4j 连接（正式远程库；与 graph_build 的本地构建库 NEO4J_BUILD_* 相区分）
-NEO4J_V2_PASSWORD = os.environ.get("NEO4J_V2_PASSWORD", "neo4j")
-
-# GIAQ 图谱构建脚本目录（embedding 索引 v2 产物所在处）
+# GIAQ 图谱构建脚本目录（embedding 索引 v2 产物所在处，勿改名）
 GIAQ_GRAPH_DIR = os.path.join(SRC_DIR, "Build_GIAQ_Graph")
 EMBEDDING_DATA_MEDDG_V2 = os.path.join(GIAQ_GRAPH_DIR, "embedding_data_MedDG_v2")
 EMBEDDING_DATA_DIALMED_V2 = os.path.join(GIAQ_GRAPH_DIR, "embedding_data_DialMed_v2")

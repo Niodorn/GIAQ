@@ -35,7 +35,7 @@ DOCTOR_MODELS = {
     "Llama3.2-3B": LLAMA_32_3B,
 }
 
-# ============ 数据集（全量测试集） ============
+# ============ 数据集 ============
 DATASETS = {
     "MedDG": ("./datasets/Amb-MedDG", "Amb-MedDG_test_facts_numbered.jsonl"),
     "DialMed": ("./datasets/Amb-DialMed", "Amb-DialMed_test_facts_numbered.jsonl"),
@@ -89,9 +89,9 @@ def is_completed(data_dir, dev_file, results_path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", choices=list(DATASETS), default=None,
-                    help="只跑指定数据集（默认全部）")
+                    help="只跑指定数据集")
     ap.add_argument("--doctor", nargs="+", choices=list(DOCTOR_MODELS), default=None,
-                    help="医生模型（可多个，默认两个都跑）")
+                    help="医生模型")
     ap.add_argument("--force", action="store_true",
                     help="已有结果也强制重跑")
     args = ap.parse_args()

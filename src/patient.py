@@ -16,28 +16,6 @@ if _PROJ not in sys.path:
     sys.path.insert(0, _PROJ)
 from configs.paths import LIGHTRAG_CHAT_URL
 
-async def chat_with_server(prompt):
-    url = LIGHTRAG_CHAT_URL
-    headers = {
-        'Content-Type': 'application/json',
-    }
-    payload = {
-        "messages": prompt,
-        "model": "lightrag",
-        "stream": "False",
-    }
-    async with aiohttp.ClientSession() as session:
-        async with session.post(url, headers=headers, data=json.dumps(payload)) as response:
-            if response.status == 200:
-                response_json = await response.json()
-                # 提取 content 部分
-                content = response_json["choices"][0]["message"]["content"]
-                return content
-            else:
-                print(f"❌ 请求失败，状态码：{response.status}")
-                error_text = await response.text()
-                print("错误详情：", error_text)
-                return None
 class Patient:
     def __init__(self, args, sample):
         #sample['dialog'] = [sample['dialog'][i] for i in range(len(sample['dialog'])) if (i + 1) % 2 != 0]
@@ -146,7 +124,7 @@ class FactSelectPatient(Patient):
         messages = [{"role": "system", "content": system_prompt}, {"role": "user", "content": prompt}]
         response, log_probs, num_tokens = self.get_response(messages)
         response = response.split("第一人称")[-1].replace(":","").replace("：","").strip()
-        # 兜底：无论 LLM 返回多少事实，只保留第一个原子事实
+        # 只保留第一个原子事实
         self.update_state(question, response)
         return response
 

@@ -99,7 +99,7 @@ INDEX_SPECS = [
 ]
 
 # LLM 参数
-DEFAULT_MODEL = "deepseek-v4-flash"
+DEFAULT_MODEL = "deepseek-v3"
 DEFAULT_MAX_TOKENS = 3000
 DEFAULT_TOP_P = 1.0
 DEFAULT_TEMPERATURE = 0.0
@@ -973,17 +973,17 @@ def main():
     ap.add_argument("--stage", default="all",
                     choices=["extract", "normalize", "build", "index",
                              "bizlabels", "all"],
-                    help="执行阶段；all = extract(需--input) + normalize + build + index + bizlabels")
+                    help="执行阶段；all = extract + normalize + build + index + bizlabels")
     ap.add_argument("--input", type=str, default=None,
                     help="extract 阶段：对话 JSONL/TXT；build 阶段：覆盖默认三元组输入")
     ap.add_argument("--no-clear", action="store_true",
-                    help="build 阶段导入前不清空 Neo4j（默认清空）")
+                    help="build 阶段导入前是否清空Neo4j库")
     ap.add_argument("--neo4j-uri", type=str, default=None,
                     help="覆盖 Neo4j 地址（默认本地构建库 configs/paths.NEO4J_BUILD_URI）")
     ap.add_argument("--neo4j-user", type=str, default=None)
     ap.add_argument("--neo4j-password", type=str, default=None)
     ap.add_argument("--index-dir", type=str, default=None,
-                    help="覆盖 index/bizlabels 输出目录（默认 embedding_data_<dataset>_v2）")
+                    help="向量索引的输出路径")
     ap.add_argument("--model", type=str, default=DEFAULT_MODEL,
                     help="extract 阶段 LLM")
     ap.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)

@@ -1,14 +1,13 @@
 """
 MedDXAgent 原版决策函数 — 完全保留 DDxDriver FixedChoice 编排逻辑。
 精确适配自 meddxagent-main/ddxdriver/ 下的 ddxdrivers/fixed_choice.py 和相关 prompt 文件。
-（与正式服务器版 PRGC-MedDX-old 的 expert_functions_meddx.py 一致，仅调整包内导入路径。）
 """
 import logging
 import os
 import re
 import sys
 
-# src/ 加入 sys.path，使顶层模块（expert_basics / helper）可扁平导入
+# src/ 加入 sys.path
 _SRC = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if _SRC not in sys.path:
     sys.path.insert(0, _SRC)
@@ -38,10 +37,10 @@ def log_info(message, logger_name="message_logger", print_to_std=False, mode="in
 
 
 # ============================================================
-# 患者画像压缩 — 完全对应原版 dialogue_to_patient_profile()
+# 患者画像压缩 — 全对应 dialogue_to_patient_profile()
 # ============================================================
 def dialogue_to_patient_profile(dialogue_history_text, initial_info, current_profile, **kwargs):
-    """用 LLM 将对话历史压缩为患者画像（匹配原版）。"""
+    """用 LLM 将对话历史压缩为患者画像。"""
     if not dialogue_history_text:
         return current_profile or ""
 
@@ -90,7 +89,7 @@ def dialogue_to_patient_profile(dialogue_history_text, initial_info, current_pro
 
 
 # ============================================================
-# DDxDriver 编排器核心 — 完全对应 FixedChoice.step()
+# DDxDriver 编排器核心 — 对应 FixedChoice.step()
 # ============================================================
 def meddx_ddxdriver_step(ddxdriver_state, **kwargs):
     """
@@ -125,7 +124,7 @@ def meddx_ddxdriver_step(ddxdriver_state, **kwargs):
     agent_prompt_length = ddxdriver_state.get("agent_prompt_length", 5)
 
     # --- LLM 自己判断该问还是该诊（解析 driver_raw 中的 AGENT: xxx） ---
-    # agent_turn 在下面从 LLM 输出解析出来，旧 agent_order 不再使用
+    # agent_turn 在下面从 LLM 输出解析出来
 
     total_usage = {"input_tokens": 0, "output_tokens": 0}
     max_tokens_dx = min(max_tokens, 256)
@@ -146,10 +145,10 @@ def meddx_ddxdriver_step(ddxdriver_state, **kwargs):
             dialogue_lines.append(f"Patient: {qa['answer']}")
     dialogue_history_text = "\n".join(dialogue_lines) if dialogue_lines else ""
 
-    # 构建诊断选项列表（原版格式）
+    # 构建诊断选项列表
     options_list = list(options_dict.values())
 
-    # 按原版 get_fixed_choice_user_prompt 格式组装 Available Information
+    # 组装 Available Information
     info_parts = []
     if initial_info:
         info_parts.append(f"Patient Initial Information:\n{initial_info}")
@@ -166,7 +165,7 @@ def meddx_ddxdriver_step(ddxdriver_state, **kwargs):
         )
     available_info = "\n\n".join(info_parts)
 
-    # --- 生成 agent_prompt（对应原版 DDxDriver 编排 LLM 调用） ---
+    # --- 生成 agent_prompt ---
     hx_desc = MEDDX_AGENT_DESCRIPTIONS["history_taking"]
     dx_desc = MEDDX_AGENT_DESCRIPTIONS["diagnosis"]
     hx_prompt_template = hx_desc["prompt"].format(agent_prompt_length=agent_prompt_length)
@@ -204,7 +203,7 @@ def meddx_ddxdriver_step(ddxdriver_state, **kwargs):
     if agent_match:
         agent_turn = agent_match.group(1).lower().strip()
     else:
-        # 兜底：超过 max_turns 强制诊断，否则默认问诊
+        # 超过 max_turns 强制诊断，否则默认问诊
         agent_turn = "diagnosis" if turn_counter >= max_turns else "history_taking"
     agent_prompt = prompt_match.group(1).strip() if prompt_match else (driver_raw or "")
 
@@ -275,10 +274,10 @@ def meddx_ddxdriver_step(ddxdriver_state, **kwargs):
 
 
 # ============================================================
-# HistoryTaking Agent — 完全对应原版 get_history_taking_*_prompt
+# HistoryTaking Agent — 对应 get_history_taking_*_prompt
 # ============================================================
 def _history_taking_step(patient_state, conversation_goals, dialogue_history_text, **kwargs):
-    """MedDX 原版 HistoryTaking Agent — 使用 DDxDriver 生成的 conversation_goals 提问"""
+    """MedDX HistoryTaking Agent — 使用 DDxDriver 生成的 conversation_goals 提问"""
     model_name = kwargs.get("model_name", "")
     use_api = kwargs.get("use_api", None)
     use_vllm = kwargs.get("use_vllm", False)

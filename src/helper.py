@@ -107,8 +107,6 @@ class ModelCache:
 
         
     def openai_generate(self, messages):
-        # deepseek-flash / deepseek-v4-pro 默认开启思考模式，reasoning 会耗尽 max_tokens
-        # 导致 content 为空；这里对 deepseek 系模型显式关闭思考模式
         extra_kwargs = {}
         if self.use_api == "deepseek":
             extra_kwargs["extra_body"] = {"thinking": {"type": "disabled"}}
@@ -151,9 +149,6 @@ def get_response(messages, model_name, use_api=None, **kwargs):
     if 'eek' in model_name or 'Flash' in model_name: use_api = "deepseek"
     if 'kag' in model_name.lower() or 'lightrag' in model_name.lower(): use_api = "kag"
 
-    # 缓存键必须包含 use_api：KAGExpert 会把 (expert_model, use_api='kag') 写入缓存，
-    # 若医生与患者用同一个模型路径，患者调用（use_api=None）会复用该条目，
-    # 导致患者模拟器的回答被路由到 8079 LightRAG QA（返回检索上下文污染对话历史）。
     cache_key = (model_name, use_api)
     model_cache = models.get(cache_key, None)
     if model_cache is None:

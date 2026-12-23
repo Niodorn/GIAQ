@@ -29,7 +29,7 @@ def get_args():
                         help='Patient model name to use for the benchmark, can be a local model or a Huggingface model.')
 
     parser.add_argument('--embedding_model', type=str, default=BGE_MODEL_PATH,
-                        help='BGE embedding model path (GIAQ 语义匹配 / LightRAG 服务共用)。设置后自动写入环境变量 BGE_MODEL_PATH 传递给子服务。')
+                        help='BGE embedding model path')
 
     parser.add_argument('--data_dir', type=str, default=DATASETS_DIR,
                         help='Directory containing the development data files.')
@@ -69,10 +69,9 @@ def get_args():
     parser.add_argument('--seed', type=int, default=42,
                         help='Random seed for reproducibility.')
     parser.add_argument('--candidate_pool_size', type=int, default=5,
-                        help='候选问题池大小（仅 CandidateExpert 使用）。')
+                        help='candidate question pool size, only used by CandidateExpert.')
     args = parser.parse_args()
-    # embedding 模型走与 model 相同的参数模式：写入环境变量，
-    # 主进程（expert_functions_giaq）与子服务（9001/8079）都从该环境变量读取
+
     os.environ["BGE_MODEL_PATH"] = args.embedding_model
     if args.log_filename: os.makedirs(os.path.dirname(args.log_filename), exist_ok=True)
     if args.history_log_filename: os.makedirs(os.path.dirname(args.history_log_filename), exist_ok=True)

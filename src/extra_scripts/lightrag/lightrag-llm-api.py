@@ -33,7 +33,6 @@ _PLACEHOLDER_MODELS = {"", "lightrag", "kag", "kag-lightrag", "Langchain-RAG"}
 
 
 def resolve_model_name(model: Optional[str]) -> str:
-    """请求里的 model 就是真正要加载的模型；占位名回退到 DEFAULT_LLM_MODEL。"""
     if not model or model in _PLACEHOLDER_MODELS:
         return DEFAULT_LLM_MODEL
     return model

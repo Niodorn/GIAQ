@@ -125,10 +125,10 @@ class ScaleExpert(Expert):
         }
 
 class KAGExpert(Expert):
-    """KAG/LightRAG Expert — 完全复用 BaseExpert 逻辑，仅底层 API 走本地 KAG (http://127.0.0.1:8079/v1)。"""
+    """KAGExpert（LightRAG的专家路径），在 BaseExpert基础上添加了 KAG API 调用图谱检索及知识注入逻辑，底层 API 走本地 KAG (http://127.0.0.1:8079/v1)。"""
     def respond(self, patient_state):
         kwargs = self.get_abstain_kwargs(patient_state)
-        # 模型名由 --expert_model 决定，透传给本地 KAG/LightRAG 服务（无需重启服务）
+        # 模型名由 --expert_model 决定
         kwargs["model_name"] = self.args.expert_model
         kwargs["use_api"] = "kag"
         abstain_response_dict = expert_functions.baseCoT_abstention_decision(**kwargs)
@@ -184,7 +184,7 @@ class KAGExpert(Expert):
 
 
 class CandidateExpert(Expert):
-    """动态候选问题专家 — 薄壳，核心逻辑在 expert_functions_giaq.candidate_abstention_decision。"""
+    """动态候选问题专家，核心逻辑在 expert_functions_giaq.candidate_abstention_decision。"""
 
     def __init__(self, args, inquiry, options):
         super().__init__(args, inquiry, options)
@@ -206,11 +206,11 @@ class CandidateExpert(Expert):
         )
 
 class ASCandidateExpert(Expert):
-    """消融实验 Expert — Scale 的提问/信心 + CandidatePRG 的 KG 决策注入。
+    """消融实验 Expert — Scale模式 的提问/信心 + 图决策注入。
 
-    - 提问模块：与 ScaleExpert 一致（base `ask_question`）
-    - 信心决策：与 ScaleExpert 一致（Likert scale `scale_abstention_decision`）
-    - 最终决策：与 CandidateExpert 一致（`curr_template_PRG` 含 KG 注入）
+    - 提问模块：Scale模式
+    - 信心决策：与 CandidateExpert 一致（采用Scale模式）
+    - 最终决策：有图注入
     - KG 启用条件：实体数 >= 2（与 CandidateExpert 一致）
     """
     def respond(self, patient_state):
@@ -236,12 +236,12 @@ class ASCandidateExpert(Expert):
         }
 
 class AS2CandidateExpert(Expert):
-    """消融实验 Expert — 只有候选池管理 + 信心阈值，完全开放式提问。
+    """消融实验 Expert — 只有候选池管理 + Scale模式 的提问/信心，完全开放式提问。
 
-    - 提问模块：完全开放式（无方向、无 kg_hints、无 graph-guided）
-    - 信心决策：与 CandidateExpert 一致（`scale_PRG`）
-    - 最终决策：不使用 KG 注入（无 `format_kg_decide`）
-    - 中间选择：同样不使用 KG 注入
+    - 提问模块：候选池提问，无图引导
+    - 信心决策：与 CandidateExpert 一致（采用Scale模式）
+    - 最终决策：无图注入
+    - 中间选择：无图注入
     """
     def __init__(self, args, inquiry, options):
         super().__init__(args, inquiry, options)
@@ -262,9 +262,9 @@ class AS2CandidateExpert(Expert):
 
 class MedDXExpert(Expert):
     """
-    MedDXAgent 风格 Expert — 与正式服务器版（PRGC-MedDX-old）一致。
+    MedDXAgent 风格 Expert。
 
-    核心流程（每轮 respond）：
+    核心流程：
     1. DDxDriver 用 LLM 生成 AGENT:/PROMPT:（选择 agent + 编写 agent_prompt）：
        - history_taking → conversation_goals（对话目标）
        - diagnosis → diagnosis_instructions（诊断指令）
@@ -283,7 +283,7 @@ class MedDXExpert(Expert):
         else:
             super().__init__(args, inquiry, options)
 
-        # 初始化 DDxDriver 状态（与正式服务器版一致）
+        # 初始化 DDxDriver 状态
         from extra_scripts.meddx.expert_functions_meddx import init_ddxdriver_state
 
         self._ddx_state = init_ddxdriver_state(
@@ -297,10 +297,10 @@ class MedDXExpert(Expert):
             meddx_ddxdriver_step, dialogue_to_patient_profile, diagnosis_step,
         )
 
-        # --- 原版：每次有新对话时用 LLM 压缩更新 Patient Profile ---
+        # --- 每次有新对话时用 LLM 压缩更新 Patient Profile ---
         interaction_history = patient_state.get("interaction_history", [])
         if interaction_history and self._ddx_state.get("new_dialogue_available", False):
-            # 构建对话历史文本（Doctor: / Patient: 格式，与原版一致）
+            # 构建对话历史文本
             dialogue_lines = []
             for qa in interaction_history:
                 if qa.get("question"):

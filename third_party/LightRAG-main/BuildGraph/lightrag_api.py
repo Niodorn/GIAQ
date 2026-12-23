@@ -6,10 +6,7 @@ from typing import List
 
 # 命令行第一个参数指定数据集名称（DialMed / MedDG），默认 DialMed
 # 输入文件: ../../datasets/<DATASET>_train.txt
-# 输出目录: ./dickens_<DATASET>222
-# 注意: 必须在 import lightrag 之前剥离自定义参数——
-# lightrag.api.config 在被导入时会执行 global_args = parse_args()，
-# 不认识的自定义参数会直接报错退出
+# 输出目录: ./dickens_<DATASET>
 import argparse
 _parser = argparse.ArgumentParser(description="LightRAG 医疗对话知识图谱构建")
 _parser.add_argument("dataset", nargs="?", default="DialMed",
@@ -20,7 +17,7 @@ sys.argv = [sys.argv[0]] + list(_unknown)
 DATASET = _args.dataset
 WORKING_DIR = "./dickens_{}".format(DATASET)
 
-# 将 LightRAG-main 根目录与 GIAQ 项目根目录加入 sys.path，以便从本目录直接运行
+# 将 LightRAG-main 根目录与 GIAQ 项目根目录加入 sys.path
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _LIGHTRAG_ROOT = os.path.dirname(_HERE)
 _GIAQ_ROOT = os.path.dirname(os.path.dirname(_LIGHTRAG_ROOT))
@@ -71,7 +68,7 @@ async def llm_model_func(
         history_messages=history_messages,
         api_key = mykey["deepseek"],
         base_url=os.getenv("LLM_BINDING_HOST", "https://api.deepseek.com/v1"),
-        extra_body={"thinking": {"type": "disabled"}},  # 禁用 V4 思考模式（与 deepseek pro 用法一致）
+        extra_body={"thinking": {"type": "disabled"}},  # 禁用 V4 思考模式
         **kwargs,
     )
 
@@ -89,6 +86,8 @@ async def initialize_rag():
         addon_params={'language': 'Chinese'},
         working_dir=WORKING_DIR,
         llm_model_func=llm_model_func,
+        # 实体抽取结果持久化缓存
+        enable_llm_cache_for_entity_extract=True,
         embedding_func=EmbeddingFunc(
             embedding_dim=EMBEDDING_MODEL.get_sentence_embedding_dimension(),
             max_token_size=int(os.getenv("MAX_EMBED_TOKENS", "512")),

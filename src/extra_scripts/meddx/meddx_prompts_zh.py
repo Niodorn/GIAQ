@@ -1,12 +1,5 @@
 """
-MedDXAgent Prompt 模板（中文版）— 与正式服务器版（PRGC-MedDX-old）逻辑一致。
-
-对应正式服务器版 meddx_prompts.py 的中文翻译：
-  - FixedChoice DDxDriver（AGENT:/PROMPT: 协议）
-  - history_taking_agents/utils.py
-  - diagnosis_agents/utils.py（PRG-PRG 单选适配）
-
-双语路由：本文件为 zh 半边，en 半边见 meddx_prompts_en.py，
+MedDXAgent Prompt 模板（中文版）。
 路由层 meddx_prompts.py 按环境变量 MEDDX_PROMPT_LANG 切换（en 默认 / zh）。
 """
 
@@ -22,7 +15,6 @@ def strip_all_lines(s: str) -> str:
 
 # ============================================================
 # 1. 对话历史 → 患者画像（dialogue_to_patient_profile）
-#    来源：ddxdrivers/utils.py  get_dialogue_to_patient_profile_system/user_prompt
 # ============================================================
 
 MEDDX_PROFILE_SYSTEM = strip_all_lines("""\
@@ -68,7 +60,6 @@ MEDDX_PROFILE_USER_TEMPLATE = strip_all_lines("""\
 
 # ============================================================
 # 2. FixedChoice DDxDriver Prompt（AGENT:/PROMPT: 协议）
-#    来源：正式服务器版 meddx_prompts.py 的中文翻译
 # ============================================================
 
 MEDDX_DRIVER_SYSTEM = strip_all_lines("""\
@@ -112,7 +103,7 @@ Agent 描述：
 
 # ============================================================
 # 3. Agent 描述（get_agent_description）
-#    来源：ddxdrivers/utils.py::get_agent_description（移除 RAG）
+# Agents available after removing RAG (original order: rag, history_taking, diagnosis)
 # ============================================================
 
 # 移除 RAG 后的可用 agent 集合（原版顺序为 rag, history_taking, diagnosis）
@@ -269,8 +260,7 @@ def get_agent_description(agent_type, agent_prompt_length=AGENT_PROMPT_LENGTH_DE
 
 
 # ============================================================
-# 3. FixedChoice Prompt（固定选择）—— 供末轮强制诊断 / 强制问诊使用
-#    来源：ddxdrivers/utils.py  get_fixed_choice_system/user_prompt（移除 RAG）
+# 4. FixedChoice Prompt（固定选择）—— 供末轮强制诊断 / 强制问诊使用
 # ============================================================
 
 def get_fixed_choice_system_prompt(specialist_preface=""):
@@ -354,8 +344,7 @@ def get_fixed_choice_user_prompt(
 
 
 # ============================================================
-# 4. HistoryTaking Agent Prompt
-#    来源：history_taking_agents/utils.py
+# 5. HistoryTaking Agent Prompt
 # ============================================================
 
 MEDDX_HISTORY_SYSTEM = strip_all_lines("""\
@@ -393,8 +382,7 @@ Doctor: """)
 
 
 # ============================================================
-# 6. Diagnosis Agent Prompt（适配 PRG-PRG 单选模式）
-#    基于 diagnosis_agents/utils.py get_ddx_system_prompt 改写
+# 6. Diagnosis Agent Prompt（单选模式）
 # ============================================================
 
 MEDDX_DIAGNOSIS_SYSTEM = strip_all_lines("""\

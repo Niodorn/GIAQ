@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-正式全实验流水线。
+全实验流水线。
 
-矩阵：4 个数据集切片 × Expert × 医生模型（默认 Llama-3.1-8B + Qwen2.5-7B 都跑）。
+矩阵：2 个数据集切片 × Expert × 医生模型（默认 Llama-3.1-8B + Qwen2.5-7B 都跑）。
 - 医生模型（expert / expert_model_question_generator）：命令行指定，默认两个都跑
 - 患者模型固定 Qwen2.5-7B
 - 数据集：Amb-MedDG / Amb-DialMed 
 - HuatuoII-o1 / DS-R1-Distill-Llama-8B 只跑 BaseExpert（其余 Expert 不跑）
 
 用法（在项目根目录执行）:
-    python run_all_sample.py                          # 两个医生模型全跑
+    python run_all_sample.py                          
     python run_all_sample.py --doctor Llama3.1-8B     # 只跑 Llama 医生
     python run_all_sample.py --doctor Qwen2.5-7B      # 只跑 Qwen 医生
     python run_all_sample.py --only MedDG-dis          # 只跑离散选项实验
@@ -24,7 +24,6 @@
 - BGE 不再需要 export，走 --embedding_model 参数。
 - KAGExpert / MedDXExpert 每次运行会自动重启 LightRAG 双服务，
   并自动清空对应数据集的 KAG LLM 响应缓存，串行流水线下不会串缓存。
-- 中途失败不影响后续实验，结束时统一汇总失败清单。
 - AS / AS2 消融实验见 run_ablation.py；多尺度模型见 run_multiscale.py。
 """
 import argparse
@@ -113,7 +112,7 @@ def main():
     ap.add_argument("--doctor", nargs="+", choices=list(DOCTOR_MODELS), default=None,
                     help="医生模型（可多个，默认全部；HuatuoII/DS-R1 只跑 BaseExpert）")
     ap.add_argument("--only", choices=list(DATASETS), default=None,
-                    help="只跑指定数据集（默认全部 4 个）")
+                    help="只跑指定数据集")
     ap.add_argument("--force", action="store_true",
                     help="已有结果也强制重跑")
     args = ap.parse_args()
